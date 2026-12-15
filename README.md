@@ -1,8 +1,12 @@
 # Rocketry Avionics PCB
 
-Team project for the ISRO rocketry competition (2024): a flight-computer board designed in EasyEDA that carries the rocket's sensors, GNSS and telemetry radio on one two-layer board.
+Team project for the ISRO rocketry competition (2024): a round flight-computer board, designed in EasyEDA to fit inside the rocket body, that carries the sensors, GNSS and telemetry radio on one two-layer board.
+
+![Routed PCB layout](https://image.easyeda.com/histories/bc0f1f5504b74e828acaabe02af233a3.png)
 
 ## Flight computer board (Sheet 1 + PCB)
+
+![Schematic, sheet 1: flight computer](https://image.easyeda.com/histories/b06ad1caefbd4f5181da27896ba20eb5.png)
 
 | Ref | Part | Role |
 |---|---|---|
@@ -15,13 +19,19 @@ Team project for the ISRO rocketry competition (2024): a flight-computer board d
 | U24 | XBee S2C (802.15.4, 2 mW) | Telemetry radio link to the ground station |
 | CON13–CON16 | 3-pin connectors | Power and peripheral headers |
 
-**PCB:** 2 layers (tracks on top and bottom), about 120 × 125 mm, 60 vias, through-hole module sockets.
+**PCB:** round, about 120 mm across, 2 layers (tracks on top and bottom), 60 vias, through-hole module sockets.
 
-## Camera / payload board (Sheet 2, schematic only)
+## Camera / payload board (Sheet 2)
+
+![Schematic, sheet 2: camera and logging](https://image.easyeda.com/histories/b877397e8a3944e1af4f3ecaca1be026.png)
 
 - 2 × ESP32-CAM modules for onboard video
 - Adafruit BMP390 barometer
 - Micro SD card reader for data logging
+
+## Layout version 2 (component placement)
+
+![PCB layout v2, placement](https://image.easyeda.com/histories/2ba4a22e55f04ade9bc40366a4040a75.png)
 
 ## Files (`hardware/`)
 
@@ -29,8 +39,6 @@ Team project for the ISRO rocketry competition (2024): a flight-computer board d
 |---|---|
 | `rocketry_schematic_easyeda.json` | Schematic (both sheets) |
 | `rocketry_pcb_v1_easyeda.json` | Routed PCB layout of the flight computer board |
-| `rocketry_pcb_v2_easyeda.json` | Second PCB layout (early, unrouted) |
+| `rocketry_pcb_v2_easyeda.json` | Second PCB layout (placement, unrouted) |
 
 To open them in [EasyEDA](https://easyeda.com/editor): **File → Open → EasyEDA…** and choose the file.
-
-<!-- TODO: add board renders, photos and flight data -->
