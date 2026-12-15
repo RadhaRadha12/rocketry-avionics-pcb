@@ -1,5 +1,7 @@
 # Rocketry Avionics PCB
 
+**My role:** team lead and PCB designer.
+
 Team project for the ISRO rocketry competition (2024): a round flight-computer board, designed in EasyEDA to fit inside the rocket body, that carries the sensors, GNSS and telemetry radio on one two-layer board.
 
 ![Routed PCB layout](https://image.easyeda.com/histories/bc0f1f5504b74e828acaabe02af233a3.png)
