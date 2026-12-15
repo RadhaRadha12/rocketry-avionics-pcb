@@ -21,7 +21,7 @@ x = x + K*(baro - H*x);  P = (eye(3) - K*H)*P;
 % MS4525DO pitot update: only while climbing and inside the sensor's range
 if (st == 2 || st == 3) && q > 50 && q < 0.95*fc.q_max
     rho = 1.225*(1 - 2.25577e-5*max(x(1), 0))^4.2559;   % ISA density at estimated altitude
-    vm  = sqrt(2*q/rho);
+    vm  = pitot_speed(q, x(1));                 % compressible inversion of the pitot reading
     Rv  = (fc.q_sd/(rho*vm))^2;                 % speed noise from pressure noise
     H = [0 1 0];  K = P*H'/(H*P*H' + Rv);
     x = x + K*(vm - H*x);  P = (eye(3) - K*H)*P;

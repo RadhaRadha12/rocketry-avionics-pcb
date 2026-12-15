@@ -58,7 +58,7 @@ for k = 1:N-1
         j = j + 1;
         baro = h(k) + sens.baro_sd*randn;                                       % BMP390
         acc  = min(max(a(k) + g0 + sens.acc_bias + sens.acc_sd*randn, -sens.acc_range), sens.acc_range);  % ICM-20948
-        q    = min(max(0.5*rho*v(k)*abs(v(k)), 0) + sens.q_sd*randn, sens.q_max);  % MS4525DO (pitot faces up)
+        q    = min(max(pitot_dp(h(k), v(k)) + sens.q_sd*randn, 0), sens.q_max);  % MS4525DO (pitot faces up, compressible)
         [hk, vk, bk, st, chuteCmd, apoRaw] = flight_computer(baro, acc, q, fc);
         if chuteCmd >= 1 && isnan(deploy_drogue_t), deploy_drogue_t = tk; apo_kf_t = tk; end
         if chuteCmd >= 2 && isnan(deploy_main_t),   deploy_main_t = tk; end
@@ -86,7 +86,7 @@ vd = -interp1(t, v, deploy_main_t - 1); vm = -v(find(h > 1, 1, 'last'));
 fprintf('Descent rate on drogue  : %.1f m/s, on main: %.1f m/s\n', vd, vm);
 fprintf('Flight time             : %.0f s\n', t(find(h > 0.5, 1, 'last')));
 fprintf('Accel bias              : true %.3f, KF estimate during descent %.3f m/s^2\n', acc_bias, mean(L.b_kf(L.state == 4 | L.state == 5)));
-fprintf('MS4525DO (1 psi) at full scale for %.1f s of the climb (above %.0f m/s at sea level)\n', sum(L.q >= 0.999*sens.q_max)*sens.Ts, sqrt(2*sens.q_max/1.225));
+fprintf('MS4525DO (1 psi) at full scale for %.1f s of the climb (above %.0f m/s at sea level)\n', sum(L.q >= 0.999*sens.q_max)*sens.Ts, pitot_speed(sens.q_max, 0));
 
 %% 5. Plots
 vis = 'on'; if ~SHOW_FIGS, vis = 'off'; end

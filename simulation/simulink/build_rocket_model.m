@@ -65,9 +65,12 @@ add_line(mdl, 'Flight dynamics/1', 'ICM-20948 sum/1', 'autorouting', 'smart');
 add_line(mdl, 'ICM-20948 noise/1', 'ICM-20948 sum/2', 'autorouting', 'smart');
 add_line(mdl, 'g + offset/1', 'ICM-20948 sum/3', 'autorouting', 'smart');
 add_line(mdl, 'ICM-20948 sum/1', '+-16 g range/1');
-% U1 MS4525DO: dynamic pressure from the nose pitot, 1 psi range
-add_block('simulink/User-Defined Functions/Fcn', [mdl '/Dynamic pressure'], 'Position', [820 380 980 410], ...
-    'Expr', '0.5*1.225*(1 - 2.25577e-5*u(1))^4.2559*u(2)*abs(u(2))*(u(2) > 0)');
+% U1 MS4525DO: pitot pressure (total - static) from the nose pitot, 1 psi range
+add_mfb(mdl, 'Pitot pressure', [ ...
+'function dp = pitot(hv)' newline ...
+'% Total minus static pressure at the nose pitot, subsonic compressible' newline ...
+'% formula (code in pitot_dp.m, shared with the script).' newline ...
+'dp = pitot_dp(hv(1), hv(2));' newline], [820 375 980 415], {});
 add_block('simulink/Signal Routing/Mux', [mdl '/hv'], 'Inputs', '2', 'Position', [780 375 785 415]);
 add_block('simulink/Sources/Random Number', [mdl '/MS4525DO noise'], 'Variance', 'sens.q_sd^2', 'Seed', '13', ...
     'SampleTime', 'sens.Ts', 'Position', [870 430 910 460]);
@@ -76,8 +79,8 @@ add_block('simulink/Discontinuities/Saturation', [mdl '/1 psi range'], 'UpperLim
     'Position', [1060 395 1100 425]);
 add_line(mdl, 'h/1', 'hv/1', 'autorouting', 'smart');
 add_line(mdl, 'v/1', 'hv/2', 'autorouting', 'smart');
-add_line(mdl, 'hv/1', 'Dynamic pressure/1');
-add_line(mdl, 'Dynamic pressure/1', 'MS4525DO sum/1', 'autorouting', 'smart');
+add_line(mdl, 'hv/1', 'Pitot pressure/1');
+add_line(mdl, 'Pitot pressure/1', 'MS4525DO sum/1', 'autorouting', 'smart');
 add_line(mdl, 'MS4525DO noise/1', 'MS4525DO sum/2', 'autorouting', 'smart');
 add_line(mdl, 'MS4525DO sum/1', '1 psi range/1');
 
