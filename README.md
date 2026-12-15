@@ -44,3 +44,11 @@ Team project for the ISRO rocketry competition (2024): a round flight-computer b
 | `rocketry_pcb_v2_easyeda.json` | Second PCB layout (placement, unrouted) |
 
 To open them in [EasyEDA](https://easyeda.com/editor): **File → Open → EasyEDA…** and choose the file.
+
+## Simulation (added December 2026)
+
+A MATLAB simulation of the flight computer's job was added later, in December 2026, and is not part of the original competition files: 1-D flight, BMP390 and ICM-20948 sensor models, a Kalman filter for altitude and speed, and the state machine that fires the drogue at apogee and the main at 300 m. With an assumed rocket, the filter detected apogee 0.09 s after the true apogee, against 0.45 s using the barometer alone.
+
+![Flight simulation](simulation/results/rocket_flight.png)
+
+Details, results and how to run it: [`simulation/`](simulation/README.md)
