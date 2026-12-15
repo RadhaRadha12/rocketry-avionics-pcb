@@ -13,6 +13,28 @@
 
 Rocket, motor and parachute values are typical assumptions for a small competition rocket. They are set at the top of the script.
 
+## Hardware → simulation parameters
+
+The board is built from modules, so the schematic fixes *which* sensors are used, not their numbers. The numbers below come from the modules' datasheets or are assumed.
+
+| Part (schematic ref) | Role on the board | Simulation parameter | Source |
+|---|---|---|---|
+| U5 Teensy 4.1 | runs the filter and state machine | 100 Hz loop, `Ts` | rate assumed |
+| U2 / U8 BMP390 | barometric altitude | `baro_sd` = 0.4 m | datasheet-based, includes margin for flight conditions |
+| U3 ICM-20948 | accelerometer | `acc_range` = ±16 g, `acc_sd`, `acc_bias` | range from datasheet; noise and bias assumed |
+| U1 MS4525DO | airspeed (pitot) | not used in this sim | — |
+| U24 XBee S2C, U31 NavIC, M1 SD card | telemetry, GPS, logging | not modelled | — |
+| Rocket, motor, parachutes | — | `r.*`, `mot.*`, `drogue.*`, `main.*` | assumed (no flight data) |
+
+## Design changes suggested by the simulation
+
+These are recommendations for the flight software, not tested in flight.
+
+1. **Fuse the accelerometer and barometer** (a Kalman filter) rather than detecting apogee from the barometer alone. In the sim that made apogee detection about 0.3 s faster.
+2. **Estimate the accelerometer offset** as part of the filter, and start the filter on the pad so the offset settles before launch.
+3. **Use the MS4525DO airspeed sensor** (already on the board) as a Mach lockout and as a second speed reading. That matters if a bigger motor takes the rocket near Mach 0.8, where barometer readings become unreliable.
+4. **Log at the filter rate (≥ 100 Hz) on the SD card**, so real flight data can replace the assumed values in this sim.
+
 ## Run it
 
 ```matlab
