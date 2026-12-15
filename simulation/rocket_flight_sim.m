@@ -59,20 +59,23 @@ deploy_drogue_t = NaN;  deploy_main_t = NaN;   % set by flight logic below
 landed_k = N;
 % the truth loop is coupled to the on-board logic (it fires the chutes),
 % so both run together; sensors and logic run every 10th step.
-kf.x = [0; 0];  kf.P = diag([1 1]);
-Q  = diag([0.25*Ts^4, Ts^2]) * (acc_sd^2 + 0.5^2);   % process noise
+% Kalman filter state: [altitude; vertical speed; accelerometer bias]
+kf.x = [0; 0; 0];  kf.P = diag([1, 0.1, (0.1*g0)^2]);
+Gq = [0.5*Ts^2; Ts];                                  % how accel noise enters h, v
+Q  = blkdiag(Gq*Gq' * (acc_sd^2 + 1.0^2), (1e-3*g0)^2*Ts);   % accel noise + unmodelled jerk; slow bias drift
 R  = baro_sd^2;
 fsm = 'PAD';  fsm_t0 = 0;  apo_kf_t = NaN; apo_raw_t = NaN;
 raw_max = -inf; raw_cnt = 0; neg_cnt = 0; launch_cnt = 0; land_cnt = 0;
 nS = floor(N/10);
 L = struct('t',zeros(nS,1),'baro',zeros(nS,1),'acc',zeros(nS,1), ...
-           'h_kf',zeros(nS,1),'v_kf',zeros(nS,1),'state',zeros(nS,1));
+           'h_kf',zeros(nS,1),'v_kf',zeros(nS,1),'b_kf',zeros(nS,1),'state',zeros(nS,1));
 states = {'PAD','BOOST','COAST','DROGUE','MAIN','LANDED'};
 j = 0;
 for k = 1:N-1
     tk   = t(k);
-    m    = r.m_dry + r.m_prop * max(0, 1 - tk/mot.tb);
     F    = 0;  if tk < mot.tb, F = interp1(mot.t, mot.F, tk); end
+    % propellant burns in proportion to impulse delivered (mass flow ~ thrust)
+    m    = r.m_dry + r.m_prop * (1 - impulse_so_far(tk, mot)/mot.I);
     rho  = 1.225 * (1 - 2.25577e-5*h(k))^4.2559;      % ISA density
     CdA  = r.Cd*r.A;
     if chute == 1, CdA = CdA + drogue.CdA; end
@@ -93,16 +96,15 @@ for k = 1:N-1
         baro = h(k) + baro_sd*randn;                      % altitude from pressure
         acc  = min(max(a(k) + g0 + acc_bias + acc_sd*randn, -acc_range), acc_range);  % specific force
         % Kalman filter: state [h; v], input = measured acceleration
-        if ~strcmp(fsm, 'PAD')
-            u  = acc - g0;
-            Fk = [1 Ts; 0 1];  Bk = [0.5*Ts^2; Ts];
-            kf.x = Fk*kf.x + Bk*u;
-            kf.P = Fk*kf.P*Fk' + Q;
-            Hk = [1 0];
-            K  = kf.P*Hk' / (Hk*kf.P*Hk' + R);
-            kf.x = kf.x + K*(baro - Hk*kf.x);
-            kf.P = (eye(2) - K*Hk)*kf.P;
-        end
+        % runs from power-on, so the bias estimate settles while on the pad
+        u  = acc - g0;                                    % measured accel minus gravity
+        Fk = [1 Ts -0.5*Ts^2; 0 1 -Ts; 0 0 1];  Bk = [0.5*Ts^2; Ts; 0];
+        kf.x = Fk*kf.x + Bk*u;
+        kf.P = Fk*kf.P*Fk' + Q;
+        Hk = [1 0 0];
+        K  = kf.P*Hk' / (Hk*kf.P*Hk' + R);
+        kf.x = kf.x + K*(baro - Hk*kf.x);
+        kf.P = (eye(3) - K*Hk)*kf.P;
         % raw-baro apogee detector (for comparison): 10 readings in a row
         % at least 1 m below the highest reading so far
         if any(strcmp(fsm, {'COAST','DROGUE'})) && isnan(apo_raw_t)
@@ -129,7 +131,7 @@ for k = 1:N-1
                 if land_cnt >= 200, fsm = 'LANDED'; end
         end
         L.t(j) = tk; L.baro(j) = baro; L.acc(j) = acc;
-        L.h_kf(j) = kf.x(1); L.v_kf(j) = kf.x(2);
+        L.h_kf(j) = kf.x(1); L.v_kf(j) = kf.x(2); L.b_kf(j) = kf.x(3);
         L.state(j) = find(strcmp(states, fsm));
     end
     if strcmp(fsm,'LANDED') && k > landed_k + 2000, break; end
@@ -150,6 +152,7 @@ fprintf('Main deploy (KF)        : %.1f s at true altitude %.0f m\n', deploy_mai
 vd = -interp1(t, v, deploy_main_t - 1); vm = -v(find(h > 1, 1, 'last'));
 fprintf('Descent rate on drogue  : %.1f m/s, on main: %.1f m/s\n', vd, vm);
 fprintf('Flight time             : %.0f s\n', t(find(h > 0.5, 1, 'last')));
+fprintf('Accel bias              : true %.3f, KF estimate during descent %.3f m/s^2\n', acc_bias, mean(L.b_kf(L.state == 4 | L.state == 5)));
 
 %% 5. Plots
 vis = 'on'; if ~SHOW_FIGS, vis = 'off'; end
@@ -178,6 +181,14 @@ title('Apogee detection: Kalman filter vs raw barometer');
 exportgraphics(f2, fullfile(outDir, 'rocket_apogee_detection.png'), 'Resolution', 150);
 
 %% ---------------------------------------------------------------------
+function J = impulse_so_far(t, mot)
+% Total impulse the motor has delivered by time t.
+    if t <= 0, J = 0; return; end
+    if t >= mot.tb, J = mot.I; return; end
+    tt = [mot.t(mot.t < t), t];
+    J  = trapz(tt, interp1(mot.t, mot.F, tt));
+end
+
 function set_light(f)
 % Force a light figure theme (MATLAB R2025a+ may default to dark mode).
     try, theme(f, 'light'); catch, end

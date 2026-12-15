@@ -47,7 +47,7 @@ To open them in [EasyEDA](https://easyeda.com/editor): **File → Open → EasyE
 
 ## Simulation (added December 2026)
 
-A MATLAB simulation of the flight computer's job was added later, in December 2026, and is not part of the original competition files: 1-D flight, BMP390 and ICM-20948 sensor models, a Kalman filter for altitude and speed, and the state machine that fires the drogue at apogee and the main at 300 m. With an assumed rocket, the filter detected apogee 0.09 s after the true apogee, against 0.45 s using the barometer alone.
+A MATLAB simulation of the flight computer's job was added later, in December 2026, and is not part of the original competition files: 1-D flight, BMP390 and ICM-20948 sensor models, a Kalman filter for altitude and speed, and the state machine that fires the drogue at apogee and the main at 300 m. With an assumed rocket, the filter detected apogee 0.04 s after the true apogee, against 0.36 s using the barometer alone.
 
 ![Flight simulation](simulation/results/rocket_flight.png)
 
