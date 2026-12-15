@@ -1,6 +1,6 @@
 # Rocketry Avionics PCB
 
-Flight-computer board designed in EasyEDA for the ISRO rocketry competition. It carries the rocket's sensors, GNSS and telemetry radio on one two-layer board.
+Team project for the ISRO rocketry competition (2024): a flight-computer board designed in EasyEDA that carries the rocket's sensors, GNSS and telemetry radio on one two-layer board.
 
 ## Flight computer board (Sheet 1 + PCB)
 
